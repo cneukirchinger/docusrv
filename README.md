@@ -4,6 +4,15 @@ Diese Docker-Applikation hostet eine Website, die von einem administrativen Benu
 
 ## Betrieb
 
+### Deployen
+
+Das gebaute Image kann mit Docker in einer Datei abgespeichert werden und dann auf andere Rechner transferiert werden.
+
+```bash
+docker save docusrv:latest | gzip > docusrv-image.tar.gz
+docker load < docusr-image.tar.gz
+```
+
 ### Starten
 
 ```bash
