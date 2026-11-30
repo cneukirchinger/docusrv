@@ -10,7 +10,7 @@ from functools import wraps
 from pathlib import Path
 
 from flask import (Flask, Response, abort, flash, redirect, render_template,
-                   request, send_from_directory, url_for)
+                   request, send_file, send_from_directory, url_for)
 
 DATA_DIR = Path(os.environ.get("DOCUSRV_DATA", "/data"))
 SITES_DIR = DATA_DIR / "sites"
@@ -111,6 +111,24 @@ def _meta_path(version: Path) -> Path:
     return version.with_name(version.name + ".json")
 
 
+def _zip_path(version: Path) -> Path:
+    """Original-ZIP einer Version, ebenfalls neben dem Versionsordner."""
+    return version.with_name(version.name + ".zip")
+
+
+def _version_dir(name: str) -> Path:
+    target = SITES_DIR / name
+    if "/" in name or name.startswith((".", "upload-")) or not target.is_dir():
+        abort(404)
+    return target
+
+
+def _remove_version(version: Path) -> None:
+    shutil.rmtree(version, ignore_errors=True)
+    _meta_path(version).unlink(missing_ok=True)
+    _zip_path(version).unlink(missing_ok=True)
+
+
 def read_meta(version: Path) -> dict:
     try:
         return json.loads(_meta_path(version).read_text(encoding="utf-8"))
@@ -121,8 +139,12 @@ def read_meta(version: Path) -> dict:
 def install_zip(fileobj, filename: str | None = None) -> Path:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     staging = Path(tempfile.mkdtemp(prefix=f"upload-{stamp}-", dir=SITES_DIR))
+    upload_zip = staging.with_name(staging.name + ".zip")
     try:
-        with zipfile.ZipFile(fileobj) as zf:
+        # Original-ZIP aufbewahren, damit es später wieder heruntergeladen werden kann
+        with open(upload_zip, "wb") as dst:
+            shutil.copyfileobj(fileobj, dst)
+        with zipfile.ZipFile(upload_zip) as zf:
             _safe_extract(zf, staging)
         root = _find_root(staging)
         if not (root / "index.html").exists():
@@ -133,9 +155,11 @@ def install_zip(fileobj, filename: str | None = None) -> Path:
             final = SITES_DIR / f"{stamp}-{n}"
             n += 1
         root.rename(final)
+        upload_zip.rename(_zip_path(final))
         _meta_path(final).write_text(json.dumps({"filename": filename}), encoding="utf-8")
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+        upload_zip.unlink(missing_ok=True)
 
     # Symlink atomar umsetzen
     tmp_link = DATA_DIR / ".current.tmp"
@@ -148,8 +172,7 @@ def install_zip(fileobj, filename: str | None = None) -> Path:
     versions = sorted((p for p in SITES_DIR.iterdir() if p.is_dir() and p != final),
                       key=lambda p: p.stat().st_mtime, reverse=True)
     for old in versions[1:]:
-        shutil.rmtree(old, ignore_errors=True)
-        _meta_path(old).unlink(missing_ok=True)
+        _remove_version(old)
     return final
 
 
@@ -195,9 +218,7 @@ def upload():
 @app.route("/_admin/activate/<name>", methods=["POST"])
 @admin_required
 def activate(name):
-    target = SITES_DIR / name
-    if "/" in name or name.startswith(".") or not target.is_dir():
-        abort(404)
+    target = _version_dir(name)
     tmp_link = DATA_DIR / ".current.tmp"
     if tmp_link.is_symlink() or tmp_link.exists():
         tmp_link.unlink()
@@ -205,6 +226,34 @@ def activate(name):
     os.replace(tmp_link, CURRENT)
     flash(f"Version {name} ist jetzt aktiv.", "ok")
     return redirect(url_for("admin"))
+
+
+def _build_zip(version: Path) -> Path:
+    """Erzeugt das ZIP aus dem Versionsordner (für Versionen ohne gespeichertes Original)."""
+    fd, tmp = tempfile.mkstemp(prefix=".zip-", dir=SITES_DIR)
+    try:
+        with os.fdopen(fd, "wb") as fh, \
+                zipfile.ZipFile(fh, "w", zipfile.ZIP_DEFLATED) as zf:
+            for path in sorted(version.rglob("*")):
+                if path.is_file() and not path.is_symlink():
+                    zf.write(path, path.relative_to(version).as_posix())
+        os.replace(tmp, _zip_path(version))
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+    return _zip_path(version)
+
+
+@app.route("/_admin/download/<name>", methods=["GET"])
+@admin_required
+def download(name):
+    version = _version_dir(name)
+    zip_file = _zip_path(version)
+    if not zip_file.is_file():
+        zip_file = _build_zip(version)
+    filename = read_meta(version).get("filename") or f"{name}.zip"
+    return send_file(zip_file, mimetype="application/zip", as_attachment=True,
+                     download_name=filename, max_age=0)
 
 
 @app.route("/_health")

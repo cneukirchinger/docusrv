@@ -27,7 +27,7 @@ Die Unterlagen sind danach unter `http://docusrv/` erreichbar. Damit der Hostnam
 2. `http://docusrv/_admin/` öffnen und mit `ADMIN_USER` / `ADMIN_PASSWORD` anmelden.
 3. ZIP hochladen – die neue Version ist sofort aktiv.
 
-Das ZIP muss eine `index.html` enthalten, entweder im Wurzelverzeichnis oder in einem einzelnen Unterordner. Die vorherige Version bleibt erhalten und kann in der Verwaltung per „Wiederherstellen“ wieder aktiviert werden.
+Das ZIP muss eine `index.html` enthalten, entweder im Wurzelverzeichnis oder in einem einzelnen Unterordner. Die vorherige Version bleibt erhalten und kann in der Verwaltung per „Wiederherstellen“ wieder aktiviert werden. Das hochgeladene ZIP jeder aufbewahrten Version lässt sich dort über „ZIP herunterladen“ wieder abrufen.
 
 ### Konfiguration (Umgebungsvariablen)
 

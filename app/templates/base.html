@@ -18,10 +18,11 @@
   .flash { padding:10px 14px; border-radius:8px; margin-bottom:16px; border:1px solid; }
   .flash.ok { color:var(--ok); border-color:var(--ok); } .flash.error { color:var(--err); border-color:var(--err); }
   button, .btn { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 16px; font:inherit; cursor:pointer; text-decoration:none; }
-  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); padding:4px 10px; font-size:.9rem; }
+  button.secondary, .btn.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); padding:4px 10px; font-size:.9rem; }
   input[type=file] { margin:8px 0 16px; max-width:100%; }
   table { width:100%; border-collapse:collapse; } td { padding:8px 0; border-top:1px solid var(--line); }
   td:last-child { text-align:right; }
+  .actions { display:flex; gap:8px; justify-content:flex-end; align-items:center; flex-wrap:wrap; }
   #drop-overlay { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center;
     background:color-mix(in srgb, var(--bg) 85%, transparent); pointer-events:none; }
   #drop-overlay[hidden] { display:none; }

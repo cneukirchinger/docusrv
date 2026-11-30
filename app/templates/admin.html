@@ -26,10 +26,13 @@
     {% for v in versions %}
     <tr>
       <td>{{ v.name }}<br><span class="muted filename">{{ v.filename or "–" }}</span></td>
-      <td>{% if v.current %}<span class="badge">aktiv</span>{% else %}
+      <td><div class="actions">
+        <a class="btn secondary" href="{{ url_for('download', name=v.name) }}" download>ZIP herunterladen</a>
+        {% if v.current %}<span class="badge">aktiv</span>{% else %}
         <form method="post" action="{{ url_for('activate', name=v.name) }}" style="margin:0">
           <button class="secondary" type="submit">Wiederherstellen</button>
-        </form>{% endif %}</td>
+        </form>{% endif %}
+      </div></td>
     </tr>
     {% endfor %}
   </table>
